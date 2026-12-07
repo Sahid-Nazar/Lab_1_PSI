@@ -62,6 +62,19 @@ def _ajustar_largo(v, n):
     return v[:n] if len(v) >= n else np.resize(v, n)
 
 
+def ruido_unitario(ruido, n):
+    """Ruido recortado o repetido al largo n, sin media y con potencia unitaria."""
+    return _normalizar(_ajustar_largo(ruido, n))
+
+
+def escalar_a_snr(s, ruido, snr_db):
+    """Escala el ruido para que s + ruido tenga el SNR pedido [dB] respecto a s sin su media."""
+    s = np.asarray(s, dtype=float)
+    ruido = np.asarray(ruido, dtype=float)
+    potencia_ruido = _potencia(s - np.mean(s)) / 10 ** (snr_db / 10)
+    return ruido * np.sqrt(potencia_ruido / _potencia(ruido))
+
+
 def contaminar(s, bw, ma, snr_db, fs):
     """Suma a s ruido de deriva (bw), muscular (ma) y de red, con el SNR pedido.
 
@@ -72,15 +85,9 @@ def contaminar(s, bw, ma, snr_db, fs):
     """
     s = np.asarray(s, dtype=float)
     n = len(s)
-    potencia_senal = _potencia(s - np.mean(s))
-    suma = (
-        _normalizar(_ajustar_largo(bw, n))
-        + _normalizar(_ajustar_largo(ma, n))
-        + _normalizar(ruido_red(n, fs))
-    )
+    suma = ruido_unitario(bw, n) + ruido_unitario(ma, n) + ruido_unitario(ruido_red(n, fs), n)
     # el ruido total se escala para lograr el SNR pedido
-    potencia_ruido = potencia_senal / 10 ** (snr_db / 10)
-    r = suma * np.sqrt(potencia_ruido / _potencia(suma))
+    r = escalar_a_snr(s, suma, snr_db)
     return s + r, r
 
 
@@ -130,6 +137,25 @@ def linea_base_promedio(x, fs):
     return filtrar(ext, h)[largo : largo + len(x)]
 
 
+def quitar_linea_base(x, fs, metodo="mediana"):
+    """Resta la deriva de línea base de x.
+
+    x: ECG [mV]. fs: [Hz]. metodo: "mediana" (cascada de 200 y 600 ms), "promedio" (1 s)
+    o "fir" (pasaaltos de 0.5 Hz). Retorna la señal sin deriva, del largo de x.
+    """
+    if metodo not in METODOS_BASE:
+        raise ValueError(f"metodo debe ser uno de {METODOS_BASE}")
+    x = np.asarray(x, dtype=float)
+    if metodo == "mediana":
+        return x - linea_base_mediana(x, fs)
+    if metodo == "promedio":
+        return x - linea_base_promedio(x, fs)
+    h = fir_pasaaltos(0.5, fs, n_coef_requerido(0.5, fs))
+    # extensión por reflexión para el transitorio del filtro largo
+    ext = np.pad(x, len(h), mode="reflect")
+    return filtrar(ext, h)[len(h) : len(h) + len(x)]
+
+
 def limpiar(x, fs, metodo_base="mediana"):
     """Quita deriva, red y ruido muscular de un ECG.
 
@@ -143,17 +169,11 @@ def limpiar(x, fs, metodo_base="mediana"):
     # filtros: red (transición de 2 Hz) y pasabajos de 40 Hz (transición de 10 Hz)
     h_red = fir_rechazabanda(48, 52, fs, n_coef_requerido(2, fs))
     h_pb = fir_pasabajos(40, fs, n_coef_requerido(10, fs))
-    h_pa = fir_pasaaltos(0.5, fs, n_coef_requerido(0.5, fs)) if metodo_base == "fir" else None
     # relleno por reflexión igual al filtro más largo
-    pad = max(len(h_red), len(h_pb), 0 if h_pa is None else len(h_pa))
+    n_base = n_coef_requerido(0.5, fs) if metodo_base == "fir" else 0
+    pad = max(len(h_red), len(h_pb), n_base)
     ext = np.pad(x, pad, mode="reflect")
-    if metodo_base == "mediana":
-        y = ext - linea_base_mediana(ext, fs)
-    elif metodo_base == "promedio":
-        y = ext - linea_base_promedio(ext, fs)
-    else:
-        y = filtrar(ext, h_pa)
-    y = filtrar(filtrar(y, h_red), h_pb)
+    y = filtrar(filtrar(quitar_linea_base(ext, fs, metodo_base), h_red), h_pb)
     return y[pad : pad + len(x)]
 
 
@@ -268,27 +288,47 @@ def pan_tompkins(x, fs):
 # ---------------------------------------------------------------- evaluación y frecuencia
 
 
+def emparejar(detectados, referencia, fs, tol=0.150):
+    """Empareja detecciones con anotaciones 1 a 1, con tolerancia tol [s].
+
+    detectados, referencia: índices de muestra. Retorna tres arreglos de índices:
+    (aciertos, falsos_positivos, falsos_negativos). Cada elemento se usa una sola vez.
+    """
+    d = np.sort(np.asarray(detectados, dtype=int))
+    r = np.sort(np.asarray(referencia, dtype=int))
+    tol_muestras = tol * fs
+    aciertos, fp, fn = [], [], []
+    i = j = 0
+    # recorrido de ambos arreglos ordenados
+    while i < len(r) and j < len(d):
+        if d[j] < r[i] - tol_muestras:
+            fp.append(d[j])
+            j += 1
+        elif d[j] > r[i] + tol_muestras:
+            fn.append(r[i])
+            i += 1
+        else:
+            aciertos.append(d[j])
+            i += 1
+            j += 1
+    # lo que sobra no tiene pareja
+    fp.extend(d[j:])
+    fn.extend(r[i:])
+    return (
+        np.array(aciertos, dtype=int),
+        np.array(fp, dtype=int),
+        np.array(fn, dtype=int),
+    )
+
+
 def evaluar(detectados, referencia, fs, tol=0.150):
     """Compara detecciones con anotaciones, emparejando 1 a 1 con tolerancia tol [s].
 
     detectados, referencia: índices de muestra. Retorna un diccionario con TP, FP, FN,
     Se = TP / (TP + FN) y VPP = TP / (TP + FP) (nan si el denominador es 0).
     """
-    d = np.sort(np.asarray(detectados))
-    r = np.sort(np.asarray(referencia))
-    tol_muestras = tol * fs
-    i = j = tp = 0
-    # recorrido de ambos arreglos ordenados; cada elemento se usa una sola vez
-    while i < len(r) and j < len(d):
-        if d[j] < r[i] - tol_muestras:
-            j += 1
-        elif d[j] > r[i] + tol_muestras:
-            i += 1
-        else:
-            tp += 1
-            i += 1
-            j += 1
-    fp, fn = len(d) - tp, len(r) - tp
+    aciertos, fp, fn = emparejar(detectados, referencia, fs, tol)
+    tp, fp, fn = len(aciertos), len(fp), len(fn)
     se = tp / (tp + fn) if tp + fn else math.nan
     vpp = tp / (tp + fp) if tp + fp else math.nan
     return {"TP": tp, "FP": fp, "FN": fn, "Se": se, "VPP": vpp}
