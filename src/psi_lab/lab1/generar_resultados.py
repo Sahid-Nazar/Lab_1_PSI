@@ -37,7 +37,12 @@ from psi_lab.lab1.datos import (
     ruidos_sinteticos,
 )
 from psi_lab.lab1.dft import dft, espectro
-from psi_lab.lab1.filtros import filtrar, fir_pasabajos, respuesta_frecuencia
+from psi_lab.lab1.filtros import (
+    filtrar,
+    fir_pasabajos,
+    fir_rechazabanda,
+    respuesta_frecuencia,
+)
 from psi_lab.lab1.muestreo import frecuencia_alias, muestrear
 
 # paleta de colores distinguibles (Okabe-Ito)
@@ -329,7 +334,9 @@ def tarea_3(figuras, tablas):
     ax.loglog(largos, t_fft, "o-", color=AZUL, ms=4, lw=1, label="por FFT")
     if not math.isnan(cruce):
         ax.axvline(cruce, color=GRIS, ls="--", lw=0.8)
-        ax.text(cruce, ax.get_ylim()[0] * 1.5, f" cruce ≈ {cruce:.0f}", fontsize=7, color=GRIS)
+        # el texto va a la izquierda de la línea para no salirse del gráfico
+        ax.text(cruce, ax.get_ylim()[0] * 1.5, f"cruce ≈ {cruce:.0f} ", fontsize=7, color=GRIS,
+                ha="right")
     _estilo(ax, "Largo del filtro M", "Tiempo [s]")
     ax.legend(fontsize=7)
     _guardar(fig, figuras / "F6_tiempos_convolucion.png")
@@ -727,8 +734,31 @@ def figura_frecuencia_cardiaca(figuras, tablas, limpios, dificiles, guardados):
     _guardar(fig, figuras / "F13_frecuencia_cardiaca.png")
 
 
+def _ganancia_db(h, f, fs):
+    """Ganancia [dB] del filtro h a la frecuencia f [Hz], evaluando la DTFT en ese punto."""
+    n = np.arange(len(h))
+    return float(_en_db(np.sum(h * np.exp(-2j * np.pi * f / fs * n))))
+
+
+def tabla_red(tablas, fs=360.0):
+    """T6: ganancia del pasabajos de 40 Hz, del rechazabanda 48-52 Hz y de la cadena."""
+    h_pb = fir_pasabajos(40, fs, n_coef_requerido(10, fs))
+    h_red = fir_rechazabanda(48, 52, fs, n_coef_requerido(2, fs))
+    filas = []
+    for f in (5, 15, 25, 40, 50, 60, 150):
+        g_pb, g_red = _ganancia_db(h_pb, f, fs), _ganancia_db(h_red, f, fs)
+        # la cadena es la cascada de los dos: las ganancias en dB se suman
+        filas.append([f, g_pb, g_red, g_pb + g_red])
+    _csv(
+        tablas / "T6_red.csv",
+        ["frecuencia_hz", "pasabajos_40hz_db", "rechazabanda_48_52hz_db", "cadena_db"],
+        filas,
+    )
+
+
 def caso_ecg(figuras, tablas, sintetico, ruta):
-    """Todos los experimentos del caso ECG (F9-F13, T3-T5)."""
+    """Todos los experimentos del caso ECG (F9-F13, T3-T6)."""
+    tabla_red(tablas)
     limpios, dificiles, bw, ma = _datos_ecg(sintetico, ruta)
     primero = next(iter(limpios))
     x, fs, lat = limpios[primero]
