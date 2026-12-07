@@ -137,11 +137,11 @@ def linea_base_promedio(x, fs):
     return filtrar(ext, h)[largo : largo + len(x)]
 
 
-def quitar_linea_base(x, fs, metodo="mediana"):
+def quitar_linea_base(x, fs, metodo="promedio"):
     """Resta la deriva de línea base de x.
 
-    x: ECG [mV]. fs: [Hz]. metodo: "mediana" (cascada de 200 y 600 ms), "promedio" (1 s)
-    o "fir" (pasaaltos de 0.5 Hz). Retorna la señal sin deriva, del largo de x.
+    x: ECG [mV]. fs: [Hz]. metodo: "promedio" (promedio móvil de 1 s), "mediana" (cascada
+    de 200 y 600 ms) o "fir" (pasaaltos de 0.5 Hz). Retorna la señal sin deriva, del largo de x.
     """
     if metodo not in METODOS_BASE:
         raise ValueError(f"metodo debe ser uno de {METODOS_BASE}")
@@ -156,10 +156,11 @@ def quitar_linea_base(x, fs, metodo="mediana"):
     return filtrar(ext, h)[len(h) : len(h) + len(x)]
 
 
-def limpiar(x, fs, metodo_base="mediana"):
+def limpiar(x, fs, metodo_base="promedio"):
     """Quita deriva, red y ruido muscular de un ECG.
 
-    x: ECG [mV]. fs: [Hz]. metodo_base: "mediana", "promedio" o "fir" (pasaaltos de 0.5 Hz).
+    x: ECG [mV]. fs: [Hz]. metodo_base: "promedio" (1 s), "mediana" o "fir" (pasaaltos de
+    0.5 Hz); el promedio es el que dio mejor SNR y menor distorsión del QRS (tabla T3).
     Cadena: línea base, rechazabanda 48-52 Hz y pasabajos de 40 Hz. La señal se extiende
     por reflexión antes de filtrar y se recorta al largo original. Retorna la señal limpia.
     """
