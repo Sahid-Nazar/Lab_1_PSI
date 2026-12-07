@@ -18,7 +18,7 @@ FIGURAS = [
 TABLAS = [
     "T1_alias", "F2_tiempos", "F2_pendientes", "F3_separacion", "F4_fuga", "F5_circular",
     "F6_tiempos", "F6_cruce", "T2_filtros", "F8_chirp", "T3_linea_base", "T4_snr",
-    "T5_deteccion", "F12_errores", "F13_fc",
+    "T5_deteccion", "T6_red", "F12_errores", "F13_fc",
 ]
 
 
@@ -178,3 +178,20 @@ def test_comparacion_de_linea_base(resultados):
     # todos dejan menos de la mitad de la potencia de deriva bajo 0.5 Hz
     for f in filas.values():
         assert f["potencia_residual_bajo_0_5hz_pct"] < 50
+
+
+def test_ganancia_de_la_cadena_en_frecuencias_clave(resultados):
+    filas = {f["frecuencia_hz"]: f for f in tabla(resultados, "T6_red")}
+    # la banda del QRS pasa sin cambio
+    for f in (5, 15, 25):
+        assert abs(filas[f]["cadena_db"]) < 0.1
+    # en la frecuencia de corte un FIR por ventana tiene -6 dB
+    assert filas[40]["pasabajos_40hz_db"] == pytest.approx(-6.02, abs=0.1)
+    # red, interferencia de 60 Hz y armónico de 150 Hz quedan muy atenuados
+    for f in (50, 60, 150):
+        assert filas[f]["cadena_db"] < -60
+    # el pasabajos solo ya atenúa los 50 Hz por más de 40 dB
+    assert filas[50]["pasabajos_40hz_db"] < -40
+    assert filas[50]["cadena_db"] == pytest.approx(
+        filas[50]["pasabajos_40hz_db"] + filas[50]["rechazabanda_48_52hz_db"], abs=0.01
+    )
