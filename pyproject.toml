@@ -27,6 +27,8 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# permite el mismo nombre de archivo en unit/ e integration/
+addopts = "--import-mode=importlib"
 
 [tool.ruff]
 line-length = 100
