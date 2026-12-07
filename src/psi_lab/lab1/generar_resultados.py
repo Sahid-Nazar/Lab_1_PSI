@@ -783,33 +783,31 @@ def caso_ecg(figuras, tablas, sintetico, ruta):
 # ---------------------------------------------------------------- informe y entrada
 
 
-def compilar_informe(typ="informe/lab1.typ", raiz=None):
-    """Compila el informe con Typst. Retorna la ruta del PDF.
-
-    raiz: carpeta desde donde el informe puede leer archivos (por defecto, la carpeta
-    que contiene a la del .typ, para llegar a resultados/).
-    """
-    import typst
-
-    typ = Path(typ).resolve()
-    raiz = Path(raiz).resolve() if raiz else typ.parent.parent
-    pdf = typ.with_suffix(".pdf")
-    # solo las fuentes que trae Typst, para que el resultado no dependa del sistema
-    typst.compile(str(typ), output=str(pdf), root=str(raiz), ignore_system_fonts=True)
-    return pdf
+def copiar_figuras(figuras, destino="informe/figuras"):
+    """Copia las figuras PNG a la carpeta que usa el informe. Retorna la lista copiada."""
+    destino = Path(destino)
+    destino.mkdir(parents=True, exist_ok=True)
+    copiadas = []
+    for png in sorted(Path(figuras).glob("*.png")):
+        # se copia el contenido, así el informe siempre muestra la última versión
+        (destino / png.name).write_bytes(png.read_bytes())
+        copiadas.append(destino / png.name)
+    return copiadas
 
 
 def main(argv=None):
     """Punto de entrada del servicio lab1. Retorna 0 si termina bien."""
     parser = argparse.ArgumentParser(
         prog="psi-lab1",
-        description="Regenera las figuras, tablas e informe del Laboratorio 1.",
+        description="Regenera las figuras y tablas del Laboratorio 1.",
     )
     parser.add_argument("--sintetico", action="store_true", help="usa solo señales sintéticas")
-    parser.add_argument("--sin-informe", action="store_true", help="no compila el informe")
+    parser.add_argument(
+        "--sin-informe", action="store_true", help="no copia las figuras al informe"
+    )
     parser.add_argument("--salida", default="resultados", help="carpeta de resultados")
     parser.add_argument("--datos", default="data", help="carpeta de datos de MIT-BIH")
-    parser.add_argument("--informe", default="informe/lab1.typ", help="archivo fuente del informe")
+    parser.add_argument("--informe", default="informe", help="carpeta del informe")
     args = parser.parse_args(argv)
 
     # carpetas de salida
@@ -832,8 +830,11 @@ def main(argv=None):
         print(f"{nombre}: listo en {time.perf_counter() - t0:.1f} s", flush=True)
 
     print("Resultados en", salida.resolve())
-    if not args.sin_informe:
-        print("Informe:", compilar_informe(args.informe))
+    # con señales sintéticas no se tocan las figuras del informe
+    if not args.sin_informe and not args.sintetico:
+        # el informe en Markdown usa su propia copia de las figuras
+        destino = Path(args.informe) / "figuras"
+        print(len(copiar_figuras(figuras, destino)), "figuras copiadas a", destino.resolve())
     return 0
 
 

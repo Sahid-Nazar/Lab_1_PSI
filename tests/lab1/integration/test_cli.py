@@ -37,18 +37,12 @@ def leer(ruta):
 
 @pytest.fixture(scope="module")
 def resultados(tmp_path_factory):
-    """Corre una vez todo el comando, incluida la compilación de un informe mínimo."""
+    """Corre una vez todo el comando con señales sintéticas."""
     raiz = tmp_path_factory.mktemp("repo")
-    (raiz / "informe").mkdir()
-    # informe mínimo que lee una figura generada desde la raíz
-    (raiz / "informe" / "lab1.typ").write_text(
-        '= Prueba\n#image("/resultados/figuras/F1_aliasing.png", width: 50%)\n',
-        encoding="utf-8",
-    )
     codigo = main([
         "--sintetico",
         "--salida", str(raiz / "resultados"),
-        "--informe", str(raiz / "informe" / "lab1.typ"),
+        "--informe", str(raiz / "informe"),
     ])
     assert codigo == 0
     return raiz
@@ -68,9 +62,9 @@ def test_se_generan_todas_las_figuras_y_tablas(resultados):
         assert (resultados / "resultados" / "tablas" / f"{nombre}.csv").is_file()
 
 
-def test_informe_se_compila_con_la_figura(resultados):
-    pdf = resultados / "informe" / "lab1.pdf"
-    assert pdf.read_bytes()[:5] == b"%PDF-"
+def test_sintetico_no_toca_las_figuras_del_informe(resultados):
+    # las figuras del informe solo se reemplazan con datos reales
+    assert not (resultados / "informe" / "figuras").exists()
 
 
 def test_alias_medido_coincide_con_el_predicho(resultados):

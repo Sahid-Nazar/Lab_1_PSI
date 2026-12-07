@@ -2,17 +2,17 @@
 
 [![CI](https://github.com/Sahid-Nazar/Lab_1_PSI/actions/workflows/ci.yml/badge.svg)](https://github.com/Sahid-Nazar/Lab_1_PSI/actions/workflows/ci.yml)
 
-Del muestreo al filtrado: muestreo, DFT/FFT, convolución, filtros FIR por ventana y un caso aplicado (**Opción A, ECG**: limpieza de un electrocardiograma ruidoso y detección de latidos). Informe en [`informe/lab1.pdf`](informe/lab1.pdf).
+Del muestreo al filtrado: muestreo, DFT/FFT, convolución, filtros FIR por ventana y un caso aplicado (**Opción A, ECG**: limpieza de un electrocardiograma ruidoso y detección de latidos). Informe en [`informe/lab1.md`](informe/lab1.md) (fuente editable) e `informe/lab1.pdf` (versión entregada).
 
 ## Integrantes
 
-| Integrante | Usuario de GitHub | Rol |
+| Integrante | Usuario de GitHub | Rol y contribución principal |
 |---|---|---|
-| Sahid Nazar | Sahid-Nazar | por definir |
-| por definir | marito1226 | por definir |
-| por definir | Wibloop | por definir |
-| por definir | por definir | por definir |
-| por definir | por definir | por definir |
+| Sahid Nazar | Sahid-Nazar | Coordinación e integración: repositorio, CI, Docker y revisión del informe |
+| Andrés Ordoñez | por completar | Muestreo, DFT y FFT (tareas 1 y 2) |
+| Renato Segura | rsegurapardo-cyber | Convolución y filtros FIR por ventana (tareas 3 y 4) |
+| Mario Nova | marito1226 | Caso ECG: contaminación, limpieza y medición del SNR |
+| Lucas Silva | Wibloop | Detector de picos R, evaluación y análisis de resultados |
 
 ## Instalación (sin Docker)
 
@@ -41,7 +41,7 @@ Las pruebas no necesitan internet ni datos: usan señales sintéticas y comparan
 ```bash
 docker compose build
 docker compose run --rm tests   # pruebas unitarias y de integración
-docker compose run --rm lab1    # descarga los datos, regenera figuras, tablas e informe
+docker compose run --rm lab1    # descarga los datos y regenera figuras y tablas
 ```
 
 `lab1` monta `./data`, `./resultados` e `./informe`, de modo que los resultados quedan en el repositorio local. La primera ejecución descarga unos 13 MB de PhysioNet (necesita internet); las siguientes reutilizan `data/`.
@@ -49,19 +49,21 @@ docker compose run --rm lab1    # descarga los datos, regenera figuras, tablas e
 ### Sin Docker
 
 ```bash
-psi-lab1                          # todo, con datos reales (unos 3 min) e informe
+psi-lab1                          # todo, con datos reales (unos 3 min)
 psi-lab1 --sintetico --sin-informe   # sin descargas, unos 20 s (es lo que corre el CI)
 ```
 
 | Opción | Efecto |
 |---|---|
 | `--sintetico` | usa solo señales sintéticas, sin descargar datos |
-| `--sin-informe` | no compila `informe/lab1.pdf` |
+| `--sin-informe` | no copia las figuras a `informe/figuras` |
 | `--salida CARPETA` | carpeta de resultados (por defecto `resultados`) |
 | `--datos CARPETA` | carpeta de datos de MIT-BIH (por defecto `data`) |
-| `--informe ARCHIVO` | fuente del informe (por defecto `informe/lab1.typ`) |
+| `--informe CARPETA` | carpeta del informe (por defecto `informe`) |
 
-Las semillas son fijas. Los tiempos medidos (F2, F6, T3) dependen de la máquina: sus valores cambian levemente entre ejecuciones y el informe los lee de los CSV.
+Las semillas son fijas. Los tiempos medidos (F2, F6, T3) dependen de la máquina: sus valores cambian levemente entre ejecuciones.
+
+Con datos reales, `psi-lab1` copia las figuras a `informe/figuras`, que es la carpeta que usa `informe/lab1.md`. Con `--sintetico` no se copian, para no reemplazar las figuras del informe. Las cifras de las tablas del informe son las de `resultados/tablas`.
 
 ### Qué se genera
 
@@ -220,11 +222,11 @@ src/psi_lab/lab1/
   filtros.py            filtros FIR por ventana              }
   datos.py              descarga y lectura de MIT-BIH, señales sintéticas
   caso_ecg.py           limpieza, detector de picos R y métricas
-  generar_resultados.py comando psi-lab1: figuras, tablas e informe
+  generar_resultados.py comando psi-lab1: figuras y tablas
 tests/lab1/
   unit/                 una función a la vez, contra propiedades teóricas
   integration/          flujo completo del caso ECG y del comando psi-lab1
-informe/                informe (lab1.typ y lab1.pdf)
+informe/                informe (lab1.md, lab1.pdf y figuras/)
 data/                   datos descargados (no versionados)
 resultados/             figuras y tablas generadas (no versionadas)
 ```

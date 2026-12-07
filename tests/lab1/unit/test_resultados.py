@@ -14,7 +14,7 @@ from psi_lab.lab1.generar_resultados import (
     _medir,
     _pendiente,
     _tramo,
-    compilar_informe,
+    copiar_figuras,
     medidas_transicion,
 )
 
@@ -108,15 +108,24 @@ def test_figuras_sin_pyplot_se_guardan(tmp_path):
     assert (tmp_path / "a.png").stat().st_size > 0
 
 
-def test_compilar_informe_lee_figuras_desde_la_raiz(tmp_path):
-    (tmp_path / "informe").mkdir()
-    (tmp_path / "resultados" / "figuras").mkdir(parents=True)
-    fig = Figure(figsize=(2, 2))
-    fig.subplots().plot([0, 1], [0, 1])
-    fig.savefig(tmp_path / "resultados" / "figuras" / "g.png")
-    typ = tmp_path / "informe" / "lab1.typ"
-    typ.write_text('= Título\nTexto de prueba.\n#image("/resultados/figuras/g.png")\n',
-                   encoding="utf-8")
-    pdf = compilar_informe(typ)
-    assert pdf == tmp_path / "informe" / "lab1.pdf"
-    assert pdf.read_bytes()[:5] == b"%PDF-"
+def test_copiar_figuras_solo_copia_png_y_reemplaza(tmp_path):
+    origen = tmp_path / "resultados" / "figuras"
+    origen.mkdir(parents=True)
+    (origen / "a.png").write_bytes(b"nueva")
+    (origen / "notas.txt").write_text("no es figura", encoding="utf-8")
+    destino = tmp_path / "informe" / "figuras"
+    destino.mkdir(parents=True)
+    # una versión anterior de la figura se reemplaza
+    (destino / "a.png").write_bytes(b"vieja")
+    assert copiar_figuras(origen, destino) == [destino / "a.png"]
+    assert (destino / "a.png").read_bytes() == b"nueva"
+    assert not (destino / "notas.txt").exists()
+
+
+def test_copiar_figuras_crea_la_carpeta(tmp_path):
+    origen = tmp_path / "figuras"
+    origen.mkdir()
+    (origen / "b.png").write_bytes(b"png")
+    destino = tmp_path / "informe" / "figuras"
+    copiar_figuras(origen, destino)
+    assert (destino / "b.png").is_file()
