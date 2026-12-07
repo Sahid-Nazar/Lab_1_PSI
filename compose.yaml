@@ -1,0 +1,18 @@
+services:
+  # pruebas unitarias y de integracion, sin datos reales
+  tests:
+    build:
+      context: .
+      target: dev
+    image: psi-lab1:dev
+
+  # regenera figuras, tablas e informe
+  lab1:
+    build:
+      context: .
+      target: runtime
+    image: psi-lab1:runtime
+    volumes:
+      - ./data:/app/data
+      - ./resultados:/app/resultados
+      - ./informe:/app/informe
