@@ -231,14 +231,18 @@ def _resolucion(figuras, tablas):
         t = np.arange(round(fs * dur)) / fs
         x = np.cos(2 * np.pi * 50 * t) + np.cos(2 * np.pi * 52 * t)
         freqs, amp = espectro(x, fs, nfft=relleno * len(x))
-        ax.plot(freqs, amp, ".-", color=AZUL, ms=3, lw=0.8)
+        # espectro muy relleno: aproxima la transformada continua de la que la DFT toma muestras
+        fd, ad = espectro(x, fs, nfft=16 * len(x))
+        ax.plot(fd, ad, color=GRIS, lw=0.7, label="interpolado (16N)")
+        ax.plot(freqs, amp, ".-", color=AZUL, ms=3, lw=0.8, label="bins de la DFT")
         ax.set_xlim(40, 62)
         titulo = f"T = {dur} s" + (f", nfft = {relleno}N" if relleno > 1 else "")
         _estilo(ax, "Frecuencia [Hz]", "Amplitud", titulo)
         for f in (50, 52):
             ax.axvline(f, color=ROJO, ls="--", lw=0.6)
-        # valle entre los tonos con un espectro muy relleno (resolución real, sin relleno visual)
-        fd, ad = espectro(x, fs, nfft=16 * len(x))
+        if dur == casos[0][0] and relleno == 1:
+            ax.legend(fontsize=6, loc="upper left")
+        # valle en 51 Hz medido sobre el espectro interpolado
         paso = fd[1]
         a50, a51, a52 = (ad[round(f / paso)] for f in (50, 51, 52))
         valle = float(_en_db(a51 / min(a50, a52)))
@@ -595,18 +599,22 @@ def evaluar_registros(tablas, limpios, dificiles, bw, ma):
             continue
         # contaminación controlada: bw, ma y red a cada SNR
         s = x - x.mean()
-        techo = snr_db(s, limpiar(s, fs))
+        ys = limpiar(s, fs)
+        techo = snr_db(s, ys)
         for nivel in NIVELES_SNR:
             xc, _ = contaminar(s, bw, ma, nivel, fs)
             yc = limpiar(xc, fs)
             detc, _ = pan_tompkins(yc, fs)
             ev = evaluar(detc, lat, fs)
-            filas_snr.append([nombre, nivel, snr_db(s, xc), snr_db(s, yc), techo])
+            # ruido que queda: diferencia entre limpiar la señal contaminada y la limpia
+            snr_ruido = snr_db(s, s + yc - ys)
+            filas_snr.append([nombre, nivel, snr_db(s, xc), snr_db(s, yc), snr_ruido, techo])
             filas_det.append([nombre, f"{nivel} dB", *_celdas(ev), error_fc_medio(detc, lat, fs)])
         print(f"  registro {nombre} listo", flush=True)
     _csv(
         tablas / "T4_snr.csv",
-        ["registro", "snr_objetivo_db", "snr_antes_db", "snr_despues_db", "techo_snr_db"],
+        ["registro", "snr_objetivo_db", "snr_antes_db", "snr_despues_db", "snr_ruido_residual_db",
+         "techo_snr_db"],
         filas_snr,
     )
     _csv(

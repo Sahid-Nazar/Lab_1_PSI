@@ -1,5 +1,7 @@
 """Pruebas de muestreo y frecuencia aparente."""
 
+import math
+
 import numpy as np
 import pytest
 
@@ -26,6 +28,21 @@ def test_redondeo_evita_perder_una_muestra():
 def test_evalua_la_funcion_en_los_instantes():
     t, x = muestrear(lambda t: 3 * t + 1, fs=50, duracion=1)
     assert np.allclose(x, 3 * t + 1)
+
+
+def test_acepta_funciones_escalares():
+    # math.cos no acepta arreglos y una función con if tampoco
+    t, x = muestrear(lambda t: math.cos(2 * math.pi * 3 * t), fs=40, duracion=1)
+    assert np.allclose(x, np.cos(2 * np.pi * 3 * t))
+    t, x = muestrear(lambda t: 1.0 if t < 0.5 else -1.0, fs=10, duracion=1)
+    assert np.array_equal(x, np.where(t < 0.5, 1.0, -1.0))
+
+
+def test_funcion_constante_da_una_muestra_por_instante():
+    # una función que no depende de t igual entrega N muestras
+    t, x = muestrear(lambda t: 2.0, fs=20, duracion=1)
+    assert len(x) == len(t) == 20
+    assert np.all(x == 2.0)
 
 
 @pytest.mark.parametrize("f", [3, 7, 13, 23])

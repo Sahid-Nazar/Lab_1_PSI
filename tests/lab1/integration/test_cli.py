@@ -154,7 +154,9 @@ def test_limpieza_mejora_el_snr_en_6_y_0_db(resultados):
         assert f["snr_antes_db"] == pytest.approx(f["snr_objetivo_db"], abs=0.01)
         if f["snr_objetivo_db"] <= 6:
             assert f["snr_despues_db"] > f["snr_antes_db"]
-        # ningún método supera el techo del registro por más de unos dB
+        # el ruido que queda tras limpiar es menor que el agregado, en todos los niveles
+        assert f["snr_ruido_residual_db"] > f["snr_antes_db"] + 6
+        # el techo es positivo: la cadena casi no cambia la señal limpia
         assert f["techo_snr_db"] > 0
 
 

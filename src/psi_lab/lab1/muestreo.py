@@ -13,8 +13,14 @@ def muestrear(fun, fs, duracion):
     n = round(fs * duracion)
     # instantes de muestreo
     t = np.arange(n) / fs
-    # señal evaluada en esos instantes
-    x = np.asarray(fun(t), dtype=float)
+    try:
+        # evaluación vectorizada sobre todos los instantes
+        valores = np.asarray(fun(t), dtype=float)
+    except (TypeError, ValueError):
+        # funciones escalares (p. ej. math.cos o con if): un instante a la vez
+        valores = np.array([fun(float(ti)) for ti in t], dtype=float)
+    # una constante se repite en todas las muestras
+    x = np.broadcast_to(valores, t.shape).copy()
     return t, x
 
 

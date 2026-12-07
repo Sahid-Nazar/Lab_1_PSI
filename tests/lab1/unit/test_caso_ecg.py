@@ -1,4 +1,4 @@
-"""Pruebas unitarias del caso ECG (datos sintÃ©ticos, sin internet)."""
+"""Pruebas unitarias del caso ECG (datos sintéticos, sin internet)."""
 
 import math
 from pathlib import Path
@@ -30,13 +30,13 @@ FS = 360
 
 
 def ecg_con_ruidos(duracion=30, semilla=0):
-    """ECG sintÃ©tico sin media y dos ruidos sintÃ©ticos del mismo largo."""
+    """ECG sintético sin media y dos ruidos sintéticos del mismo largo."""
     s, r = ecg_sintetico(FS, duracion, semilla=semilla)
     bw, ma = ruidos_sinteticos(len(s), FS, semilla=semilla + 1)
     return s - s.mean(), r, bw, ma
 
 
-# ------------------------------------------------------------------ datos sintÃ©ticos
+# ------------------------------------------------------------------ datos sintéticos
 
 
 def test_ecg_sintetico_es_reproducible():
@@ -51,11 +51,11 @@ def test_ecg_sintetico_es_reproducible():
 def test_ecg_sintetico_picos_y_frecuencia():
     x, r = ecg_sintetico(FS, 60, fc_lpm=70)
     assert len(x) == FS * 60
-    # cada marca R es un mÃ¡ximo local de la seÃ±al
+    # cada marca R es un máximo local de la señal
     for p in r:
         ventana = x[max(0, p - 5) : p + 6]
         assert x[p] == ventana.max()
-    # la frecuencia cardÃ­aca media es la pedida
+    # la frecuencia cardíaca media es la pedida
     fc = 60 / (np.mean(np.diff(r)) / FS)
     assert fc == pytest.approx(70, rel=0.03)
 
@@ -64,11 +64,11 @@ def test_ruidos_sinteticos():
     n = 20 * FS
     bw, ma = ruidos_sinteticos(n, FS, semilla=0)
     assert len(bw) == len(ma) == n
-    # la deriva tiene casi toda su energÃ­a bajo 0.5 Hz
+    # la deriva tiene casi toda su energía bajo 0.5 Hz
     potencia = np.abs(np.fft.rfft(bw)) ** 2
     freqs = np.fft.rfftfreq(n, 1 / FS)
     assert potencia[freqs < 0.5].sum() / potencia.sum() > 0.99
-    # el ruido muscular tiene desviaciÃ³n estÃ¡ndar 1 y casi nada bajo 5 Hz
+    # el ruido muscular tiene desviación estándar 1 y casi nada bajo 5 Hz
     assert np.std(ma) == pytest.approx(1.0)
     pot_ma = np.abs(np.fft.rfft(ma)) ** 2
     assert pot_ma[freqs < 5].sum() / pot_ma.sum() < 0.01
@@ -94,7 +94,7 @@ def test_descargar_datos_no_repite_si_los_archivos_existen(tmp_path, monkeypatch
             (tmp_path / "nstdb" / f"{registro}.{ext}").touch()
 
     def no_debe_llamarse(*args, **kwargs):
-        raise AssertionError("no deberÃ­a descargar de nuevo")
+        raise AssertionError("no debería descargar de nuevo")
 
     monkeypatch.setattr(wfdb, "dl_database", no_debe_llamarse)
     datos.descargar_datos(tmp_path)
@@ -131,7 +131,7 @@ def test_leer_registro_real():
     assert 0 <= latidos[0] and latidos[-1] < len(x)
 
 
-# ------------------------------------------------------------------ contaminaciÃ³n y SNR
+# ------------------------------------------------------------------ contaminación y SNR
 
 
 @pytest.mark.parametrize("objetivo", [12, 6, 0, -3])
@@ -173,7 +173,7 @@ def test_ruido_red_amplitudes():
 
 def test_snr_db_valor_teorico():
     t = np.arange(FS * 2) / FS
-    # 5 Hz y 7 Hz tienen ciclos enteros en 2 s, asÃ­ que la potencia es A^2 / 2
+    # 5 Hz y 7 Hz tienen ciclos enteros en 2 s, así que la potencia es A^2 / 2
     ref = 2.0 * np.sin(2 * np.pi * 5 * t)
     ruido = 0.2 * np.cos(2 * np.pi * 7 * t)
     assert snr_db(ref, ref + ruido) == pytest.approx(20 * math.log10(2.0 / 0.2), abs=1e-9)
@@ -184,7 +184,7 @@ def test_snr_db_sin_error_es_infinito():
     assert snr_db(x, x) == math.inf
 
 
-# ------------------------------------------------------------------ lÃ­nea base y limpieza
+# ------------------------------------------------------------------ línea base y limpieza
 
 
 def tren_de_pulsos(n, fs, periodo=1.0, ancho=0.01):
@@ -199,17 +199,17 @@ def test_mediana_en_cascada_elimina_deriva_de_0_3_hz():
     pulsos = tren_de_pulsos(n, FS)
     deriva = np.sin(2 * np.pi * 0.3 * t)
     base = linea_base_mediana(pulsos + deriva, FS)
-    # se excluye 1 s en cada borde: la reflexiÃ³n sesga la mediana donde la deriva tiene
-    # pendiente (limpiar lo evita extendiendo la seÃ±al antes de estimar la lÃ­nea base)
+    # se excluye 1 s en cada borde: la reflexión sesga la mediana donde la deriva tiene
+    # pendiente (limpiar lo evita extendiendo la señal antes de estimar la línea base)
     centro = slice(FS, -FS)
-    # la lÃ­nea base estimada sigue a la deriva y no contiene los pulsos
+    # la línea base estimada sigue a la deriva y no contiene los pulsos
     assert np.max(np.abs(base - deriva)[centro]) < 0.1
     resto = pulsos + deriva - base
     assert np.sqrt(np.mean((resto - pulsos)[centro] ** 2)) < 0.05
 
 
 def mediana_directa(x, ventana):
-    """Mediana mÃ³vil calculada ventana por ventana, como referencia."""
+    """Mediana móvil calculada ventana por ventana, como referencia."""
     mitad = ventana // 2
     ext = np.pad(x, mitad, mode="reflect")
     return np.array([np.median(ext[i : i + ventana]) for i in range(len(x))])
@@ -234,7 +234,7 @@ def test_limpiar_conserva_el_largo_y_quita_la_deriva(metodo):
     deriva = np.sin(2 * np.pi * 0.1 * t)
     y = limpiar(tren_de_pulsos(n, FS) + deriva, FS, metodo)
     assert len(y) == n
-    # la deriva queda muy atenuada (los pulsos sin deriva tienen desviaciÃ³n ~0.1)
+    # la deriva queda muy atenuada (los pulsos sin deriva tienen desviación ~0.1)
     centro = slice(5 * FS, -5 * FS)
     assert np.std(y[centro]) < 0.3 * np.std(deriva)
 
@@ -243,7 +243,7 @@ def test_limpiar_quita_la_red_de_50_hz():
     n = 20 * FS
     y = limpiar(ruido_red(n, FS), FS)
     centro = slice(2 * FS, -2 * FS)
-    # el tono de 50 Hz y su armÃ³nico quedan 40 dB o mÃ¡s abajo
+    # el tono de 50 Hz y su armónico quedan 40 dB o más abajo
     assert np.mean(y[centro] ** 2) < 1e-4 * np.mean(ruido_red(n, FS) ** 2)
 
 
@@ -266,7 +266,7 @@ def test_n_coef_requerido_sigue_la_formula_y_es_impar(df, fs, ventana):
     k = {"hamming": 3.3, "hann": 3.1, "rect": 0.9}[ventana]
     n = n_coef_requerido(df, fs, ventana)
     assert n % 2 == 1
-    # es el menor impar que alcanza la transiciÃ³n pedida
+    # es el menor impar que alcanza la transición pedida
     assert k * fs / df <= n <= k * fs / df + 2
 
 
@@ -301,9 +301,9 @@ def test_pan_tompkins_detecta_todos_los_latidos_sin_dobles():
     ev = evaluar(detectados, r, FS)
     assert ev["TP"] == len(r)
     assert ev["FP"] == 0
-    # el perÃ­odo refractario evita detecciones a menos de 200 ms
+    # el período refractario evita detecciones a menos de 200 ms
     assert np.min(np.diff(detectados)) >= 0.2 * FS
-    # las etapas tienen el largo de la seÃ±al
+    # las etapas tienen el largo de la señal
     assert all(len(v) == len(x) for v in etapas.values())
 
 
@@ -321,7 +321,7 @@ def test_pan_tompkins_sin_latidos_devuelve_vacio():
     assert len(detectados) == 0
 
 
-# ------------------------------------------------------------------ evaluaciÃ³n y FC
+# ------------------------------------------------------------------ evaluación y FC
 
 
 def test_evaluar_caso_armado_a_mano():
@@ -336,19 +336,19 @@ def test_evaluar_caso_armado_a_mano():
 
 
 def test_evaluar_no_cuenta_dos_veces_una_deteccion():
-    # una detecciÃ³n entre dos anotaciones cercanas solo empareja con una
+    # una detección entre dos anotaciones cercanas solo empareja con una
     ev = evaluar([110], [100, 120], 1000, tol=0.05)
     assert (ev["TP"], ev["FP"], ev["FN"]) == (1, 0, 1)
 
 
 def test_evaluar_no_cuenta_dos_veces_una_anotacion():
-    # dos detecciones sobre una anotaciÃ³n: una acierta y la otra es falso positivo
+    # dos detecciones sobre una anotación: una acierta y la otra es falso positivo
     ev = evaluar([95, 105], [100], 1000, tol=0.05)
     assert (ev["TP"], ev["FP"], ev["FN"]) == (1, 1, 0)
 
 
 def test_evaluar_tolerancia_en_el_borde():
-    # exactamente a 50 muestras todavÃ­a cuenta; a 51 no
+    # exactamente a 50 muestras todavía cuenta; a 51 no
     assert evaluar([150], [100], 1000, tol=0.05)["TP"] == 1
     assert evaluar([151], [100], 1000, tol=0.05)["TP"] == 0
 

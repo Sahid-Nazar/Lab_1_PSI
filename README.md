@@ -80,7 +80,7 @@ Figuras PNG en `resultados/figuras/` y tablas CSV en `resultados/tablas/`:
 | `F9_espectros_ecg.png` | espectros del ECG, de cada ruido y de la mezcla | A.2 |
 | `F10_linea_base.png`, `T3_linea_base.csv` | deriva: FIR de 0,5 Hz, mediana y promedio móvil | A.3 |
 | `T6_red.csv` | ganancia del pasabajos de 40 Hz, del rechazabanda y de la cadena | A.3 |
-| `T4_snr.csv` | SNR antes y después de limpiar, y techo del registro | A.1, A.3 |
+| `T4_snr.csv` | SNR antes y después de limpiar, SNR del ruido residual y techo del registro | A.1, A.3 |
 | `F11_pan_tompkins.png` | etapas del detector de picos R | A.4 |
 | `T5_deteccion.csv`, `F12_fallas.png`, `F12_errores.csv` | sensibilidad, VPP y tramos de falla (incluye 105 y 108) | A.5 |
 | `F13_frecuencia_cardiaca.png`, `F13_fc.csv` | frecuencia cardíaca detectada contra anotada | A.6 |
@@ -188,11 +188,11 @@ ruido_red(n, fs, f_red=50) -> ndarray
 `contaminar` suma a `s` (mV) la deriva `bw`, el ruido muscular `ma` (se recortan o repiten al largo de `s`) y la red (tono de `f_red` Hz más su tercer armónico con amplitud 1/3), cada uno con media cero y potencia unitaria, escalados para que el SNR respecto de la potencia de `s` sin su media sea `snr_db`. Retorna `x = s + r` y el ruido `r`. `snr_db(ref, y) = 10·log10(P(ref) / P(y - ref))`.
 
 ```python
-limpiar(x, fs, metodo_base="mediana") -> ndarray
-quitar_linea_base(x, fs, metodo="mediana") -> ndarray
+limpiar(x, fs, metodo_base="promedio") -> ndarray
+quitar_linea_base(x, fs, metodo="promedio") -> ndarray
 n_coef_requerido(df, fs, ventana="hamming") -> int
 ```
-`limpiar` quita deriva, red y ruido muscular: línea base, rechazabanda de 48 a 52 Hz y pasabajos de 40 Hz, con la señal extendida por reflexión para evitar el transitorio de borde. `metodo_base` ∈ {`"mediana"` (medianas en cascada de 200 y 600 ms), `"promedio"` (promedio móvil de 1 s), `"fir"` (pasaaltos de 0,5 Hz)}. Retorna la señal limpia, del largo de `x`. `n_coef_requerido` da el número impar de coeficientes para un ancho de transición `df` (Hz): `N ≈ k·fs/df` con `k` = 0,9 (rect), 3,1 (hann) o 3,3 (hamming).
+`limpiar` quita deriva, red y ruido muscular: línea base, rechazabanda de 48 a 52 Hz y pasabajos de 40 Hz, con la señal extendida por reflexión para evitar el transitorio de borde. `metodo_base` ∈ {`"promedio"` (promedio móvil de 1 s, por defecto: mejor SNR y menor distorsión del QRS en la tabla T3), `"mediana"` (medianas en cascada de 200 y 600 ms), `"fir"` (pasaaltos de 0,5 Hz)}. Retorna la señal limpia, del largo de `x`. `n_coef_requerido` da el número impar de coeficientes para un ancho de transición `df` (Hz): `N ≈ k·fs/df` con `k` = 0,9 (rect), 3,1 (hann) o 3,3 (hamming).
 
 ```python
 pan_tompkins(x, fs) -> (r_muestras, etapas)
