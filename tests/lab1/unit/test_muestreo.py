@@ -3,6 +3,7 @@
 import numpy as np
 import pytest
 
+from psi_lab.lab1.dft import espectro
 from psi_lab.lab1.muestreo import frecuencia_alias, muestrear
 
 
@@ -76,3 +77,22 @@ def test_cosenos_de_3_y_13_hz_dan_las_mismas_muestras():
     _, x3 = muestrear(lambda t: np.cos(2 * np.pi * 3 * t), fs, duracion)
     _, x13 = muestrear(lambda t: np.cos(2 * np.pi * 13 * t), fs, duracion)
     assert np.allclose(x3, x13)
+
+
+def test_pico_del_espectro_cae_en_la_frecuencia_alias():
+    rng = np.random.default_rng(2)
+    n = 512
+    probados = 0
+    while probados < 50:
+        fs = rng.uniform(100, 1000)
+        f = rng.uniform(0, 3 * fs)
+        alias = frecuencia_alias(f, fs)
+        resolucion = fs / n
+        # se descartan alias pegados a 0 o a fs/2, donde el pico se corre al borde
+        if alias < 2 * resolucion or fs / 2 - alias < 2 * resolucion:
+            continue
+        _, x = muestrear(lambda t, f=f: np.cos(2 * np.pi * f * t), fs, n / fs)
+        freqs, amp = espectro(x, fs)
+        # el pico queda a menos de una resolución del alias
+        assert abs(freqs[np.argmax(amp)] - alias) < resolucion
+        probados += 1
