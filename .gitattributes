@@ -1,0 +1,4 @@
+# Fin de línea LF en el repositorio para que Docker y el CI vean lo mismo
+* text=auto eol=lf
+*.pdf binary
+*.png binary
