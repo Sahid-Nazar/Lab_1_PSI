@@ -2,13 +2,13 @@
 
 **Procesamiento de Señales e Imágenes (13318) · 2-2026 · Opción A: ECG**
 
-| Integrante | RUT | Usuario de GitHub | Rol y contribución principal |
-|---|---|---|---|
-| Sahid Nazar | XX.XXX.XXX-X | Sahid-Nazar | Coordinación e integración: repositorio, CI, Docker y revisión del informe |
-| Andrés Ordoñez | XX.XXX.XXX-X | por completar | Muestreo, DFT y FFT (tareas 1 y 2) |
-| Renato Segura | XX.XXX.XXX-X | rsegurapardo-cyber | Convolución y filtros FIR por ventana (tareas 3 y 4) |
-| Mario Nova | XX.XXX.XXX-X | marito1226 | Caso ECG: contaminación, limpieza y medición del SNR |
-| Lucas Silva | XX.XXX.XXX-X | Wibloop | Detector de picos R, evaluación y análisis de resultados |
+| Integrante | Usuario de GitHub | Rol y contribución principal |
+|---|---|---|
+| Sahid Nazar | Sahid-Nazar | Coordinación e integración: repositorio, CI, Docker y revisión del informe |
+| Andrés Ordoñez | por completar | Muestreo, DFT y FFT (tareas 1 y 2) |
+| Renato Segura | rsegurapardo-cyber | Convolución y filtros FIR por ventana (tareas 3 y 4) |
+| Mario Nova | marito1226 | Caso ECG: contaminación, limpieza y medición del SNR |
+| Lucas Silva | Wibloop | Detector de picos R, evaluación y análisis de resultados |
 
 ## 1. Objetivo y alcance
 
@@ -60,7 +60,7 @@ x[n] = (1/N) · Σ (k = 0 … N−1)  X[k] · e^(j2πkn/N)            (2)
 X[k] = e^(−jπk²/N) · Σ (n = 0 … N−1)  ( x[n] · e^(−jπn²/N) ) · e^(jπ(k−n)²/N)     (3)
 ```
 
-El chirp se calcula con k² mod 2N en enteros antes de multiplicar por π/N, para no perder precisión con N grande. `espectro` multiplica por la ventana, calcula la FFT, toma k = 0 … ⌊N/2⌋ y divide por la suma de la ventana (duplicando salvo en DC y Nyquist), de modo que un tono de amplitud A aparece con amplitud A con cualquier ventana. Las pruebas comparan contra `np.fft.fft` con tolerancia 10⁻⁹ (incluido N = 100 003), verifican x = idft(dft(x)), la simetría X[N−k] = X[k]* para x real y Parseval.
+El chirp se calcula con k² mod 2N en enteros antes de multiplicar por π/N, para no perder precisión con N grande. `espectro` multiplica por la ventana, calcula la FFT, toma k = 0 … N/2 (parte entera) y divide por la suma de la ventana (duplicando salvo en DC y Nyquist), de modo que un tono de amplitud A aparece con amplitud A con cualquier ventana. Las pruebas comparan contra `np.fft.fft` con tolerancia 10⁻⁹ (incluido N = 100 003), verifican x = idft(dft(x)), la simetría X[N−k] = X[k]* para x real y Parseval.
 
 **Costo.** La Figura 2 mide el tiempo de cada rutina (cada punto se repite hasta acumular al menos 20 ms y se toma el mínimo). La pendiente ajustada para la DFT en N ≥ 2⁷ es 1,85, cercana a 2: corresponde a O(N²). Para las FFT el ajuste se hace solo con N ≥ 2¹⁶, porque con N pequeño domina el costo fijo de cada llamada y la curva es casi plana. Ahí la pendiente es 1,54 (NumPy) y 1,41 (propia), mayor que la de N·log N (cerca de 1,07 en ese rango). El exceso viene de los dos últimos puntos: de N = 2¹⁸ a 2¹⁹ el tiempo de `np.fft.fft` crece 5,7 veces, cuando duplicar N debería costar algo más del doble. Lo más probable es que desde ese tamaño (8 MB por arreglo) los datos ya no quepan en la memoria caché del procesador. Entre 2¹⁰ y 2¹⁸ la pendiente de NumPy es 1,03, la que corresponde a O(N log N). Esta medida depende de la máquina y de su carga: en otra ejecución el mismo ajuste dio 1,10 y 1,16. La FFT propia es entre 6 y 17 veces más lenta que la de NumPy según N, pero crece igual. En N = 2¹² la DFT demora unos 0,7 s y la FFT menos de 1 ms.
 
@@ -85,7 +85,7 @@ El chirp se calcula con k² mod 2N en enteros antes de multiplicar por π/N, par
 La convolución lineal de x (largo N) con h (largo M) tiene largo N + M − 1 y cuesta O(N·M):
 
 ```
-y[n] = Σ (k)  x[k] · h[n − k]      ⟺      Y = X · H                (4)
+y[n] = Σ (k)  x[k] · h[n − k]      ⇔      Y = X · H                (4)
 ```
 
 `convolucion_directa` suma copias desplazadas y escaladas del arreglo más largo. `convolucion_fft` rellena con ceros hasta una potencia de 2, L ≥ N + M − 1, multiplica las FFT y vuelve al tiempo. Sin ese relleno, con L < N + M − 1, el producto de DFT calcula una convolución **circular**: las muestras del resultado lineal con índice ≥ L se pliegan sobre el inicio,
@@ -257,7 +257,7 @@ Una detección es un acierto si cae a menos de 150 ms de una anotación; el empa
 | 105 | sin ruido | 0,9946 | 0,9869 | 34 / 14 | 1,55 |
 | 108 | sin ruido | 0,9972 | 0,9977 | 4 / 5 | 0,33 |
 
-**SNR.** La limpieza quita la mayor parte del ruido agregado: el SNR del ruido residual sube a 24,5, 18,5 y 12,5 dB con entradas de 12, 6 y 0 dB, unos 12 dB de mejora en todos los niveles y registros (el ruido es el mismo en los tres registros, escalado a cada SNR). El SNR total, en cambio, queda limitado por el techo de cada registro (11,0, 6,8 y 9,0 dB en el 100, 101 y 103), que mide la distorsión y la deriva propia que la cadena quita de la señal limpia. Por eso con 12 dB de entrada el SNR total no sube: la entrada ya estaba sobre el techo, aunque el ruido residual quedó 12 dB más abajo. Con 6 y 0 dB el SNR total sí mejora en los tres registros. En el 101 el 22 % de la potencia está bajo 0,5 Hz (en el 100 es 7 % y en el 103 13 %): esa deriva propia es la que baja su techo.
+**SNR.** La limpieza quita la mayor parte del ruido agregado: el SNR del ruido residual sube a 24,5, 18,5 y 12,5 dB con entradas de 12, 6 y 0 dB, es decir, 12,5 dB de mejora en todos los niveles y registros. Las cifras son idénticas entre registros porque la cadena es lineal: con x = s_ref + r, el ruido que queda es L(x) − L(s_ref) = L(r). Además r es la misma mezcla de ruidos en los tres registros, escalada según la potencia de cada uno, así que esa potencia se cancela en el cociente y la mejora depende solo de cuánto atenúa L esa mezcla: deja el 5,6 % de su potencia. El SNR total, en cambio, queda limitado por el techo de cada registro (11,0, 6,8 y 9,0 dB en el 100, 101 y 103), que mide la distorsión y la deriva propia que la cadena quita de la señal limpia. Por eso con 12 dB de entrada el SNR total no sube: la entrada ya estaba sobre el techo, aunque el ruido residual quedó 12 dB más abajo. Con 6 y 0 dB el SNR total sí mejora en los tres registros. En el 101 el 22 % de la potencia está bajo 0,5 Hz (en el 100 es 7 % y en el 103 13 %): esa deriva propia es la que baja su techo.
 
 **Detección.** En los registros limpios la sensibilidad es de al menos 0,999 y el VPP de al menos 0,997 en todas las condiciones, incluso con 0 dB, y la FC media difiere de la anotada en menos de 0,25 lpm. El detector casi no depende del nivel de ruido agregado, lo que es coherente con que su pasabanda de 5 a 15 Hz descarte la mayor parte del ruido fuera del QRS (no se midió por separado el aporte de cada etapa). Los 4 falsos positivos del 101 están en dos artefactos del propio registro (en 175 s y 320 s, de 3 a 4 mV pico a pico); con la mediana como línea base desaparecen, porque la mediana ignora impulsos aislados, pero en los registros difíciles la mediana da más falsos positivos (36 y 6, frente a 34 y 4), así que en detección los métodos quedan empatados y la elección del promedio se decide por el SNR y la distorsión.
 
