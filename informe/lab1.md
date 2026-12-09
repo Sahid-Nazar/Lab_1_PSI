@@ -4,11 +4,11 @@
 
 | Integrante | RUT | Usuario de GitHub | Rol y contribución principal |
 |---|---|---|---|
-| Sahid Nazar | por completar | Sahid-Nazar | Coordinación e integración: repositorio, CI, Docker y revisión del informe |
+| Sahid Nazar | 20.879.921-5 | Sahid-Nazar | Coordinación e integración: repositorio, CI, Docker y revisión del informe |
 | Andrés Ordoñez | por completar | andresordonez-collab | Muestreo, DFT y FFT (tareas 1 y 2) |
 | Renato Segura | por completar | rsegurapardo-cyber | Convolución y filtros FIR por ventana (tareas 3 y 4) |
 | Mario Nova | por completar | marito1226 | Caso ECG: contaminación, limpieza y medición del SNR |
-| Lucas Silva | por completar | Wibloop | Detector de picos R, evaluación y análisis de resultados |
+| Lucas Silva | 21.421.235-8 | Wibloop | Detector de picos R, evaluación y análisis de resultados |
 
 ## 1. Objetivo y alcance
 
