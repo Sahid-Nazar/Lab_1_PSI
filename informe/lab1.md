@@ -5,7 +5,7 @@
 | Integrante | Usuario de GitHub | Rol y contribución principal |
 |---|---|---|
 | Sahid Nazar | Sahid-Nazar | Coordinación e integración: repositorio, CI, Docker y revisión del informe |
-| Andrés Ordoñez | por completar | Muestreo, DFT y FFT (tareas 1 y 2) |
+| Andrés Ordoñez | andresordonez-collab | Muestreo, DFT y FFT (tareas 1 y 2) |
 | Renato Segura | rsegurapardo-cyber | Convolución y filtros FIR por ventana (tareas 3 y 4) |
 | Mario Nova | marito1226 | Caso ECG: contaminación, limpieza y medición del SNR |
 | Lucas Silva | Wibloop | Detector de picos R, evaluación y análisis de resultados |
