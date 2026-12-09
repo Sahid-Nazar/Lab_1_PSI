@@ -8,7 +8,7 @@ Del muestreo al filtrado: muestreo, DFT/FFT, convolución, filtros FIR por venta
 
 | Integrante | Usuario de GitHub | Rol y contribución principal | Rut estudiante |
 |---|---|---|---|
-| Sahid Nazar | Sahid-Nazar | Coordinación e integración: repositorio, CI, Docker y revisión del informe |  |
+| Sahid Nazar | Sahid-Nazar | Coordinación e integración: repositorio, CI, Docker y revisión del informe | 20.879.921-5 |
 | Andrés Ordoñez | andresordonez-collab | Muestreo, DFT y FFT (tareas 1 y 2) |  |
 | Renato Segura | rsegurapardo-cyber | Convolución y filtros FIR por ventana (tareas 3 y 4) |  |
 | Mario Nova | marito1226 | Caso ECG: contaminación, limpieza y medición del SNR |  |
