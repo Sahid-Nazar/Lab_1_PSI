@@ -6,7 +6,7 @@
 |---|---|---|---|
 | Sahid Nazar | 20.879.921-5 | Sahid-Nazar | Coordinación e integración: repositorio, CI, Docker y revisión del informe |
 | Andrés Ordoñez | por completar | andresordonez-collab | Muestreo, DFT y FFT (tareas 1 y 2) |
-| Renato Segura | por completar | rsegurapardo-cyber | Convolución y filtros FIR por ventana (tareas 3 y 4) |
+| Renato Segura | 21.451.307-2 | rsegurapardo-cyber | Convolución y filtros FIR por ventana (tareas 3 y 4) |
 | Mario Nova | por completar | marito1226 | Caso ECG: contaminación, limpieza y medición del SNR |
 | Lucas Silva | 21.421.235-8 | Wibloop | Detector de picos R, evaluación y análisis de resultados |
 
