@@ -40,4 +40,4 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker compose build
       - run: docker compose run --rm tests
-      - run: docker compose run --rm lab1 --sintetico --sin-informe
+      - run: docker compose run --rm lab1 --sintetico

@@ -6,7 +6,7 @@ services:
       target: dev
     image: psi-lab1:dev
 
-  # regenera figuras, tablas e informe
+  # regenera figuras y tablas
   lab1:
     build:
       context: .
@@ -15,4 +15,3 @@ services:
     volumes:
       - ./data:/app/data
       - ./resultados:/app/resultados
-      - ./informe:/app/informe

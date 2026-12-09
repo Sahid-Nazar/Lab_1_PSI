@@ -2,16 +2,16 @@
 
 [![CI](https://github.com/Sahid-Nazar/Lab_1_PSI/actions/workflows/ci.yml/badge.svg)](https://github.com/Sahid-Nazar/Lab_1_PSI/actions/workflows/ci.yml)
 
-Del muestreo al filtrado: muestreo, DFT/FFT, convolución, filtros FIR por ventana y un caso aplicado (**Opción A, ECG**: limpieza de un electrocardiograma ruidoso y detección de latidos). Informe en [`informe/lab1.md`](informe/lab1.md) (fuente editable) e `informe/lab1.pdf` (versión entregada).
+Del muestreo al filtrado: muestreo, DFT/FFT, convolución, filtros FIR por ventana y un caso aplicado (**Opción A, ECG**: limpieza de un electrocardiograma ruidoso y detección de latidos). Informe en [`informe/lab1.pdf`](informe/lab1.pdf).
 
 ## Integrantes
 
 | Integrante | Usuario de GitHub | Rol y contribución principal | Rut estudiante |
 |---|---|---|---|
 | Sahid Nazar | Sahid-Nazar | Coordinación e integración: repositorio, CI, Docker y revisión del informe | 20.879.921-5 |
-| Andrés Ordoñez | andresordonez-collab | Muestreo, DFT y FFT (tareas 1 y 2) |  |
-| Renato Segura | rsegurapardo-cyber | Convolución y filtros FIR por ventana (tareas 3 y 4) |  |
-| Mario Nova | marito1226 | Caso ECG: contaminación, limpieza y medición del SNR |  |
+| Andrés Ordoñez | andresordonez-collab | Muestreo, DFT y FFT (tareas 1 y 2) | 25.527.787-1 |
+| Renato Segura | rsegurapardo-cyber | Convolución y filtros FIR por ventana (tareas 3 y 4) | 21.451.307-2 |
+| Mario Nova | marito1226 | Caso ECG: contaminación, limpieza y medición del SNR | 21.471.610-0 |
 | Lucas Silva | Wibloop | Detector de picos R, evaluación y análisis de resultados | 21.421.235-8 |
 
 ## Instalación (sin Docker)
@@ -44,26 +44,24 @@ docker compose run --rm tests   # pruebas unitarias y de integración
 docker compose run --rm lab1    # descarga los datos y regenera figuras y tablas
 ```
 
-`lab1` monta `./data`, `./resultados` e `./informe`, de modo que los resultados quedan en el repositorio local. La primera ejecución descarga unos 13 MB de PhysioNet (necesita internet); las siguientes reutilizan `data/`.
+`lab1` monta `./data` y `./resultados`, de modo que los resultados quedan en el repositorio local. La primera ejecución descarga unos 13 MB de PhysioNet (necesita internet); las siguientes reutilizan `data/`.
 
 ### Sin Docker
 
 ```bash
 psi-lab1                          # todo, con datos reales (unos 3 min)
-psi-lab1 --sintetico --sin-informe   # sin descargas, unos 20 s (es lo que corre el CI)
+psi-lab1 --sintetico              # sin descargas, unos 20 s (es lo que corre el CI)
 ```
 
 | Opción | Efecto |
 |---|---|
 | `--sintetico` | usa solo señales sintéticas, sin descargar datos |
-| `--sin-informe` | no copia las figuras a `informe/figuras` |
 | `--salida CARPETA` | carpeta de resultados (por defecto `resultados`) |
 | `--datos CARPETA` | carpeta de datos de MIT-BIH (por defecto `data`) |
-| `--informe CARPETA` | carpeta del informe (por defecto `informe`) |
 
 Las semillas son fijas. Los tiempos medidos (F2, F6, T3) dependen de la máquina: sus valores cambian levemente entre ejecuciones.
 
-Con datos reales, `psi-lab1` copia las figuras a `informe/figuras`, que es la carpeta que usa `informe/lab1.md`. Con `--sintetico` no se copian, para no reemplazar las figuras del informe. Las cifras de las tablas del informe son las de `resultados/tablas`.
+Las figuras y las cifras de las tablas del informe son las de `resultados/figuras` y `resultados/tablas`.
 
 ### Qué se genera
 
@@ -226,11 +224,11 @@ src/psi_lab/lab1/
 tests/lab1/
   unit/                 una función a la vez, contra propiedades teóricas
   integration/          flujo completo del caso ECG y del comando psi-lab1
-informe/                informe (lab1.md, lab1.pdf y figuras/)
+informe/                informe entregado (lab1.pdf)
 data/                   datos descargados (no versionados)
 resultados/             figuras y tablas generadas (no versionadas)
 ```
 
 ## Flujo de trabajo y CI
 
-Cada parte se desarrolló en su propia rama y se integró a `main` por pull request. `main` está protegida: exige PR y que pasen los cinco checks del CI (`lint`, `test` en Python 3.11, 3.12 y 3.13, y `docker`), que también se ejecuta en las etiquetas (`lab*`, `v*`). El job `docker` construye la imagen, corre las pruebas y ejecuta `lab1 --sintetico --sin-informe`.
+Cada parte se desarrolló en su propia rama y se integró a `main` por pull request. `main` está protegida: exige PR y que pasen los cinco checks del CI (`lint`, `test` en Python 3.11, 3.12 y 3.13, y `docker`), que también se ejecuta en las etiquetas (`lab*`, `v*`). El job `docker` construye la imagen, corre las pruebas y ejecuta `lab1 --sintetico`.

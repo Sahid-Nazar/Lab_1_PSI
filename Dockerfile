@@ -14,6 +14,6 @@ RUN pip install ".[dev]"
 COPY tests/ tests/
 CMD ["pytest", "-v"]
 
-# etapa que regenera figuras y tablas (el informe se monta como volumen)
+# etapa que regenera figuras y tablas
 FROM base AS runtime
 ENTRYPOINT ["psi-lab1"]
