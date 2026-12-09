@@ -42,7 +42,6 @@ def resultados(tmp_path_factory):
     codigo = main([
         "--sintetico",
         "--salida", str(raiz / "resultados"),
-        "--informe", str(raiz / "informe"),
     ])
     assert codigo == 0
     return raiz
@@ -60,11 +59,6 @@ def test_se_generan_todas_las_figuras_y_tablas(resultados):
         assert ruta.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
     for nombre in TABLAS:
         assert (resultados / "resultados" / "tablas" / f"{nombre}.csv").is_file()
-
-
-def test_sintetico_no_toca_las_figuras_del_informe(resultados):
-    # las figuras del informe solo se reemplazan con datos reales
-    assert not (resultados / "informe" / "figuras").exists()
 
 
 def test_alias_medido_coincide_con_el_predicho(resultados):

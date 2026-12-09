@@ -1,4 +1,4 @@
-"""Genera las figuras, tablas e informe del Laboratorio 1 (comando psi-lab1)."""
+"""Genera las figuras y tablas del Laboratorio 1 (comando psi-lab1)."""
 
 import argparse
 import csv
@@ -780,19 +780,7 @@ def caso_ecg(figuras, tablas, sintetico, ruta):
     figura_frecuencia_cardiaca(figuras, tablas, limpios, dificiles, guardados)
 
 
-# ---------------------------------------------------------------- informe y entrada
-
-
-def copiar_figuras(figuras, destino="informe/figuras"):
-    """Copia las figuras PNG a la carpeta que usa el informe. Retorna la lista copiada."""
-    destino = Path(destino)
-    destino.mkdir(parents=True, exist_ok=True)
-    copiadas = []
-    for png in sorted(Path(figuras).glob("*.png")):
-        # se copia el contenido, así el informe siempre muestra la última versión
-        (destino / png.name).write_bytes(png.read_bytes())
-        copiadas.append(destino / png.name)
-    return copiadas
+# ---------------------------------------------------------------- entrada
 
 
 def main(argv=None):
@@ -802,12 +790,8 @@ def main(argv=None):
         description="Regenera las figuras y tablas del Laboratorio 1.",
     )
     parser.add_argument("--sintetico", action="store_true", help="usa solo señales sintéticas")
-    parser.add_argument(
-        "--sin-informe", action="store_true", help="no copia las figuras al informe"
-    )
     parser.add_argument("--salida", default="resultados", help="carpeta de resultados")
     parser.add_argument("--datos", default="data", help="carpeta de datos de MIT-BIH")
-    parser.add_argument("--informe", default="informe", help="carpeta del informe")
     args = parser.parse_args(argv)
 
     # carpetas de salida
@@ -830,11 +814,6 @@ def main(argv=None):
         print(f"{nombre}: listo en {time.perf_counter() - t0:.1f} s", flush=True)
 
     print("Resultados en", salida.resolve())
-    # con señales sintéticas no se tocan las figuras del informe
-    if not args.sin_informe and not args.sintetico:
-        # el informe en Markdown usa su propia copia de las figuras
-        destino = Path(args.informe) / "figuras"
-        print(len(copiar_figuras(figuras, destino)), "figuras copiadas a", destino.resolve())
     return 0
 
 

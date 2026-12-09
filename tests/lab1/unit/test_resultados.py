@@ -14,7 +14,6 @@ from psi_lab.lab1.generar_resultados import (
     _medir,
     _pendiente,
     _tramo,
-    copiar_figuras,
     medidas_transicion,
 )
 
@@ -107,25 +106,3 @@ def test_figuras_sin_pyplot_se_guardan(tmp_path):
     fig.savefig(tmp_path / "a.png")
     assert (tmp_path / "a.png").stat().st_size > 0
 
-
-def test_copiar_figuras_solo_copia_png_y_reemplaza(tmp_path):
-    origen = tmp_path / "resultados" / "figuras"
-    origen.mkdir(parents=True)
-    (origen / "a.png").write_bytes(b"nueva")
-    (origen / "notas.txt").write_text("no es figura", encoding="utf-8")
-    destino = tmp_path / "informe" / "figuras"
-    destino.mkdir(parents=True)
-    # una versión anterior de la figura se reemplaza
-    (destino / "a.png").write_bytes(b"vieja")
-    assert copiar_figuras(origen, destino) == [destino / "a.png"]
-    assert (destino / "a.png").read_bytes() == b"nueva"
-    assert not (destino / "notas.txt").exists()
-
-
-def test_copiar_figuras_crea_la_carpeta(tmp_path):
-    origen = tmp_path / "figuras"
-    origen.mkdir()
-    (origen / "b.png").write_bytes(b"png")
-    destino = tmp_path / "informe" / "figuras"
-    copiar_figuras(origen, destino)
-    assert (destino / "b.png").is_file()
